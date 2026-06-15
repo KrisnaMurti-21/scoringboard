@@ -1,0 +1,729 @@
+<!doctype html>
+<html lang="en" class="h-full">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quiz Competition Scoreboard</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    * { font-family: 'Outfit', sans-serif; box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; overflow: hidden; }
+
+    @keyframes fadeIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+    @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes pulse-glow { 0%,100%{box-shadow:0 0 20px rgba(34,197,94,.3)} 50%{box-shadow:0 0 40px rgba(34,197,94,.6)} }
+    @keyframes pulse-red  { 0%,100%{box-shadow:0 0 20px rgba(239,68,68,.3)} 50%{box-shadow:0 0 40px rgba(239,68,68,.6)} }
+    @keyframes confetti-fall { 0%{transform:translateY(-100%) rotate(0deg);opacity:1} 100%{transform:translateY(100%) rotate(720deg);opacity:0} }
+    @keyframes trophy-bounce { 0%,100%{transform:scale(1)} 50%{transform:scale(1.1)} }
+    @keyframes loading-spin { to{transform:rotate(360deg)} }
+    @keyframes score-pop { 0%{transform:scale(.8);opacity:0} 60%{transform:scale(1.05)} to{transform:scale(1);opacity:1} }
+    @keyframes leader-glow { 0%,100%{box-shadow:0 0 30px rgba(251,146,60,.3),inset 0 0 30px rgba(251,146,60,.1)} 50%{box-shadow:0 0 50px rgba(251,146,60,.5),inset 0 0 30px rgba(251,146,60,.2)} }
+    @keyframes timer-warning { 0%,100%{background:rgba(234,179,8,.2)} 50%{background:rgba(234,179,8,.4)} }
+    @keyframes timer-danger  { 0%,100%{background:rgba(239,68,68,.2)} 50%{background:rgba(239,68,68,.4)} }
+    @keyframes rank-change { 0%{transform:translateX(-10px);opacity:0} to{transform:translateX(0);opacity:1} }
+
+    .animate-fade { animation: fadeIn .4s ease-out; }
+    .animate-slide { animation: slideUp .4s ease-out; }
+    .score-up { animation: pulse-glow .6s ease-out; }
+    .score-down { animation: pulse-red .6s ease-out; }
+    .trophy-anim { animation: trophy-bounce 1s infinite; }
+    .loading-spinner { animation: loading-spin 1s linear infinite; }
+    .leader-glow { animation: leader-glow 2s ease-in-out infinite; }
+    .score-pop { animation: score-pop .35s cubic-bezier(.34,1.56,.64,1); }
+    .timer-warning { animation: timer-warning .6s ease-in-out infinite; }
+    .timer-danger  { animation: timer-danger  .4s ease-in-out infinite; }
+    .rank-change { animation: rank-change .4s ease-out; }
+
+    .confetti-piece { position:fixed;width:10px;height:10px;animation:confetti-fall 3s linear forwards; }
+    .touch-btn { min-height:44px;min-width:44px;user-select:none;-webkit-tap-highlight-color:transparent;transition:transform .1s,box-shadow .1s; }
+    .touch-btn:active { transform:scale(.94); }
+    .score-btn { min-height:48px;min-width:54px;font-size:.9rem;font-weight:700;border-radius:10px;transition:all .15s; }
+    .score-btn:active { transform:scale(.88); }
+
+    .screen { display:none;height:100%;width:100%; }
+    .screen.active { display:flex; }
+
+    ::-webkit-scrollbar { width:5px; }
+    ::-webkit-scrollbar-track { background:transparent; }
+    ::-webkit-scrollbar-thumb { background:rgba(255,255,255,.2);border-radius:3px; }
+
+    /* Round badge colors */
+    .round-wajib   { background:rgba(59,130,246,.25);border-color:rgba(59,130,246,.5);color:#93c5fd; }
+    .round-lemparan{ background:rgba(139,92,246,.25);border-color:rgba(139,92,246,.5);color:#c4b5fd; }
+    .round-rebutan { background:rgba(236,72,153,.25);border-color:rgba(236,72,153,.5);color:#f9a8d4; }
+
+    .round-btn-active-wajib    { background:#3b82f6!important;color:#fff!important; }
+    .round-btn-active-lemparan { background:#8b5cf6!important;color:#fff!important; }
+    .round-btn-active-rebutan  { background:#ec4899!important;color:#fff!important; }
+  </style>
+  <script>tailwind.config={theme:{extend:{colors:{brand:{400:'#748ffc',500:'#5c7cfa',600:'#4c6ef5',900:'#364fc7'}}}}}</script>
+</head>
+<body class="h-full bg-slate-900 text-white">
+
+<!-- LOADING -->
+<div id="screen-loading" class="screen active flex-col items-center justify-center bg-gradient-to-br from-brand-900 via-slate-900 to-indigo-950">
+  <div class="text-center animate-fade">
+    <div class="w-24 h-24 mx-auto mb-5 rounded-full bg-white/10 flex items-center justify-center border-2 border-white/20">
+      <i data-lucide="trophy" class="w-12 h-12 text-amber-400"></i>
+    </div>
+    <h1 id="loading-school" class="text-xl font-bold text-white/80 mb-1">School Name</h1>
+    <h2 id="loading-title" class="text-4xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-300 to-orange-400 mb-8">Lomba Cerdas Cermat</h2>
+    <div class="flex items-center justify-center gap-3">
+      <div class="w-7 h-7 border-2 border-white/30 border-t-amber-400 rounded-full loading-spinner"></div>
+      <span class="text-white/50 text-base">Memuat...</span>
+    </div>
+  </div>
+</div>
+
+<!-- SETUP -->
+<div id="screen-setup" class="screen flex-col bg-gradient-to-br from-slate-900 via-brand-900/30 to-slate-900">
+  <div class="flex-1 overflow-auto p-5 lg:p-8">
+    <div class="max-w-4xl mx-auto">
+      <div class="text-center mb-7 animate-slide">
+        <h1 class="text-3xl font-black mb-1 text-transparent bg-clip-text bg-gradient-to-r from-amber-300 to-orange-400">Pengaturan Kompetisi</h1>
+        <p class="text-white/50">Atur tim dan konfigurasi lomba</p>
+      </div>
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-6">
+        <div class="bg-white/5 backdrop-blur rounded-2xl p-5 border border-white/10">
+          <h3 class="text-base font-bold mb-4 flex items-center gap-2"><i data-lucide="settings" class="w-4 h-4 text-brand-400"></i> Pengaturan</h3>
+          <div class="space-y-3">
+            <div><label class="text-xs text-white/50 mb-1 block">Nama Sekolah</label>
+              <input id="inp-school" type="text" class="w-full bg-white/10 border border-white/20 rounded-xl px-4 py-2.5 text-white placeholder-white/30 focus:outline-none focus:border-brand-400 transition" placeholder="Nama sekolah"></div>
+            <div><label class="text-xs text-white/50 mb-1 block">Judul Lomba</label>
+              <input id="inp-title" type="text" class="w-full bg-white/10 border border-white/20 rounded-xl px-4 py-2.5 text-white placeholder-white/30 focus:outline-none focus:border-brand-400 transition" placeholder="Judul kompetisi"></div>
+            <div><label class="text-xs text-white/50 mb-1 block">Total Soal</label>
+              <input id="inp-questions" type="number" min="1" value="50" class="w-full bg-white/10 border border-white/20 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-brand-400 transition"></div>
+          </div>
+        </div>
+        <div class="bg-white/5 backdrop-blur rounded-2xl p-5 border border-white/10">
+          <h3 class="text-base font-bold mb-4 flex items-center gap-2"><i data-lucide="users" class="w-4 h-4 text-brand-400"></i> Tim (<span id="team-count">0</span>)</h3>
+          <div id="team-list" class="space-y-2 max-h-56 overflow-auto mb-3"></div>
+          <button id="btn-add-team" class="touch-btn w-full bg-brand-600 hover:bg-brand-500 text-white font-bold py-2.5 rounded-xl flex items-center justify-center gap-2 transition text-sm">
+            <i data-lucide="plus" class="w-4 h-4"></i> Tambah Tim
+          </button>
+        </div>
+      </div>
+      <div id="validation-msg" class="hidden bg-red-500/20 border border-red-500/40 rounded-xl p-3 mb-4 text-center text-red-300 font-medium text-sm"></div>
+      <button id="btn-start" class="touch-btn w-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-white font-black text-xl py-4 rounded-2xl shadow-lg shadow-amber-500/30 transition">🚀 MULAI KOMPETISI</button>
+    </div>
+  </div>
+</div>
+
+<!-- DASHBOARD -->
+<div id="screen-dashboard" class="screen flex-col bg-gradient-to-br from-slate-900 via-brand-900/20 to-slate-900">
+
+  <!-- Top Bar -->
+  <header class="bg-black/50 backdrop-blur border-b border-white/10 px-4 py-2 flex items-center gap-3 shrink-0">
+    <!-- Title -->
+    <div class="flex items-center gap-2 min-w-0">
+      <div class="w-7 h-7 rounded-full bg-white/10 flex items-center justify-center shrink-0">
+        <i data-lucide="trophy" class="w-3.5 h-3.5 text-amber-400"></i>
+      </div>
+      <div class="min-w-0">
+        <div id="dash-title" class="font-bold text-xs leading-tight truncate"></div>
+        <div id="dash-school" class="text-white/40 text-xs truncate"></div>
+      </div>
+    </div>
+
+    <!-- Center: Q counter + Round badge + Timer -->
+    <div class="flex-1 flex items-center justify-center gap-2">
+      <div class="bg-white/5 rounded-lg px-2.5 py-1 text-center">
+        <div class="text-xs text-white/40 leading-none mb-0.5">Soal</div>
+        <div class="font-bold text-sm"><span id="current-q">1</span>/<span id="total-q">50</span></div>
+      </div>
+      <div id="round-badge" class="rounded-lg px-3 py-1 border text-center round-wajib">
+        <div class="text-xs font-black tracking-wide uppercase" id="round-display">Wajib</div>
+      </div>
+      <div id="question-timer" class="rounded-lg px-4 py-1 text-center border-2 border-green-400/50 bg-green-500/10">
+        <div class="font-black text-2xl font-mono text-green-300 leading-none" id="question-timer-display">15</div>
+      </div>
+    </div>
+
+    <!-- Right: match clock + pause -->
+    <div class="flex items-center gap-2">
+      <div class="bg-orange-500/20 rounded-lg px-3 py-1 text-center border border-orange-400/30">
+        <div id="match-clock" class="font-black text-base font-mono text-orange-300">00:00</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Body -->
+  <div class="flex-1 flex overflow-hidden">
+
+    <!-- Left: Team Cards -->
+    <div class="flex-1 overflow-auto p-3 lg:p-4">
+      <div id="team-cards" class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-3 auto-rows-max"></div>
+    </div>
+
+    <!-- Right: Leaderboard (round-based) -->
+    <div class="w-64 bg-black/40 backdrop-blur border-l border-white/10 flex flex-col shrink-0">
+      <div class="px-3 pt-3 pb-2 border-b border-white/10">
+        <div class="text-xs font-black uppercase tracking-wide text-white/50 mb-1">Ranking</div>
+        <div id="lb-round-label" class="text-xs font-bold text-blue-300">Babak Wajib</div>
+      </div>
+      <div id="leaderboard" class="flex-1 overflow-auto p-2 space-y-1.5"></div>
+      <div class="p-2 border-t border-white/10">
+        <div class="text-xs text-white/30 font-semibold mb-1">AKSI TERAKHIR</div>
+        <div id="action-history" class="text-xs text-white/40 space-y-0.5 max-h-16 overflow-auto"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Control Panel -->
+  <div class="bg-black/60 backdrop-blur border-t border-white/10 px-3 py-2 shrink-0">
+    <div class="flex items-center justify-center gap-1.5 flex-wrap text-sm">
+      <button id="btn-prev-q" class="touch-btn bg-white/10 hover:bg-white/20 px-2.5 py-1.5 rounded-lg font-bold flex items-center gap-1 transition text-xs"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
+      <button id="btn-next-q" class="touch-btn bg-white/10 hover:bg-white/20 px-2.5 py-1.5 rounded-lg font-bold flex items-center gap-1 transition text-xs"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
+      <button id="btn-reset-question-timer" class="touch-btn bg-cyan-600/80 hover:bg-cyan-500 px-2.5 py-1.5 rounded-lg font-bold flex items-center gap-1 transition" title="Reset timer"><i data-lucide="rotate-cw" class="w-4 h-4"></i></button>
+      <div class="w-px h-5 bg-white/20 mx-0.5"></div>
+      <button id="btn-round-wajib"    class="touch-btn round-btn bg-blue-600/40 hover:bg-blue-500/60 px-3 py-1.5 rounded-lg font-bold text-xs transition border border-blue-500/30">📚 Wajib</button>
+      <button id="btn-round-lemparan" class="touch-btn round-btn bg-purple-600/40 hover:bg-purple-500/60 px-3 py-1.5 rounded-lg font-bold text-xs transition border border-purple-500/30">🎯 Lemparan</button>
+      <button id="btn-round-rebutan"  class="touch-btn round-btn bg-pink-600/40 hover:bg-pink-500/60 px-3 py-1.5 rounded-lg font-bold text-xs transition border border-pink-500/30">⚔️ Rebutan</button>
+      <div class="w-px h-5 bg-white/20 mx-0.5"></div>
+      <button id="btn-pause" class="touch-btn bg-yellow-600/80 hover:bg-yellow-500 px-2.5 py-1.5 rounded-lg font-bold flex items-center gap-1 transition"><i data-lucide="pause" class="w-4 h-4"></i></button>
+      <button id="btn-undo"  class="touch-btn bg-blue-600/80 hover:bg-blue-500 px-2.5 py-1.5 rounded-lg font-bold flex items-center gap-1 transition" title="Undo"><i data-lucide="undo-2" class="w-4 h-4"></i></button>
+      <div class="w-px h-5 bg-white/20 mx-0.5"></div>
+      <button id="btn-back-setup"   class="touch-btn bg-white/10 hover:bg-white/20 px-2.5 py-1.5 rounded-lg font-bold flex items-center gap-1 transition"><i data-lucide="arrow-left" class="w-4 h-4"></i></button>
+      <button id="btn-reset-scores" class="touch-btn bg-red-600/50 hover:bg-red-600 px-2.5 py-1.5 rounded-lg font-bold flex items-center gap-1 transition"><i data-lucide="rotate-ccw" class="w-4 h-4"></i></button>
+      <button id="btn-end" class="touch-btn bg-gradient-to-r from-amber-500 to-orange-500 px-3 py-1.5 rounded-lg font-bold flex items-center gap-1 transition text-xs"><i data-lucide="flag" class="w-3.5 h-3.5"></i> SELESAI</button>
+    </div>
+  </div>
+
+  <!-- Confirm Dialog -->
+  <div id="confirm-dialog" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50">
+    <div class="bg-slate-800 rounded-2xl p-6 max-w-sm w-full mx-4 border border-white/10 animate-fade">
+      <h3 id="confirm-title" class="text-lg font-bold mb-2"></h3>
+      <p id="confirm-msg" class="text-white/60 mb-5 text-sm"></p>
+      <div class="flex gap-3">
+        <button id="confirm-cancel" class="touch-btn flex-1 bg-white/10 hover:bg-white/20 py-2.5 rounded-xl font-bold text-sm transition">Batal</button>
+        <button id="confirm-ok"     class="touch-btn flex-1 bg-red-600 hover:bg-red-500 py-2.5 rounded-xl font-bold text-sm transition">Konfirmasi</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- RESULTS -->
+<div id="screen-results" class="screen flex-col items-center bg-gradient-to-br from-slate-900 via-indigo-900/30 to-slate-900 overflow-auto">
+  <div class="flex-1 w-full max-w-3xl mx-auto p-5 lg:p-8">
+    <div class="text-center mb-7 animate-slide">
+      <div class="text-5xl mb-3 trophy-anim inline-block">🏆</div>
+      <h1 class="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-300 to-orange-400 mb-1">Hasil Kompetisi</h1>
+      <p id="results-title" class="text-white/50 text-base"></p>
+    </div>
+    <div id="final-podium" class="flex items-end justify-center gap-5 h-48 mb-8"></div>
+    <div class="bg-white/5 backdrop-blur rounded-2xl border border-white/10 overflow-hidden mb-6">
+      <div class="px-5 py-3 border-b border-white/10"><h3 class="font-bold">Peringkat Akhir</h3></div>
+      <div id="final-rankings" class="divide-y divide-white/5"></div>
+    </div>
+    <div class="flex gap-3 justify-center flex-wrap">
+      <button id="btn-new-comp"      class="touch-btn bg-gradient-to-r from-brand-600 to-brand-500 px-6 py-3 rounded-xl font-bold transition">🔄 Kompetisi Baru</button>
+      <button id="btn-results-setup" class="touch-btn bg-white/10 hover:bg-white/20 px-6 py-3 rounded-xl font-bold transition">⚙️ Kembali ke Setup</button>
+    </div>
+  </div>
+  <div id="confetti-container" class="fixed inset-0 pointer-events-none z-40 overflow-hidden"></div>
+</div>
+
+<script>
+// ── State ──────────────────────────────────────────────
+let state = {
+  screen:'loading', schoolName:'SMA Negeri 1', competitionTitle:'Lomba Cerdas Cermat',
+  totalQuestions:50, currentQuestion:1, teams:[], paused:false,
+  matchTimerSeconds:0, questionTimerDuration:15, questionTimerSeconds:15,
+  matchTimerInterval:null, questionTimerInterval:null,
+  scoreHistory:[], currentRound:'Wajib', matchRunning:false,
+  matchStartTimestamp:null, questionStartTimestamp:null, pausedAt:null
+};
+const COLORS=['#4c6ef5','#f59e0b','#10b981','#ef4444','#8b5cf6','#ec4899','#06b6d4','#f97316'];
+const ROUND_LABELS={ Wajib:'📚 Babak Wajib', Lemparan:'🎯 Babak Lemparan', Rebutan:'⚔️ Babak Rebutan' };
+const ROUND_ICONS={ Wajib:'📚', Lemparan:'🎯', Rebutan:'⚔️' };
+
+function saveState(){
+  localStorage.setItem('quiz_state2', JSON.stringify({
+    schoolName:state.schoolName, competitionTitle:state.competitionTitle,
+    totalQuestions:state.totalQuestions, currentQuestion:state.currentQuestion,
+    teams:state.teams, matchTimerSeconds:state.matchTimerSeconds,
+    questionTimerDuration:state.questionTimerDuration, questionTimerSeconds:state.questionTimerSeconds,
+    scoreHistory:state.scoreHistory, currentRound:state.currentRound,
+    matchRunning:state.matchRunning||false,
+    matchStartTimestamp:state.matchStartTimestamp||null,
+    questionStartTimestamp:state.questionStartTimestamp||null
+  }));
+}
+function loadState(){
+  const s=localStorage.getItem('quiz_state2');
+  if(s) Object.assign(state,JSON.parse(s));
+}
+
+// ── Screens ────────────────────────────────────────────
+function showScreen(name,delay=0){
+  if(delay>0){
+    switchTo('loading');
+    document.getElementById('loading-school').textContent=state.schoolName;
+    document.getElementById('loading-title').textContent=state.competitionTitle;
+    setTimeout(()=>switchTo(name),delay);
+  } else switchTo(name);
+}
+function switchTo(name){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-'+name).classList.add('active');
+  state.screen=name;
+  if(name==='setup') renderSetup();
+  if(name==='dashboard') renderDashboard();
+  if(name==='results') renderResults();
+  lucide.createIcons();
+}
+
+// ── Setup ──────────────────────────────────────────────
+function renderSetup(){
+  document.getElementById('inp-school').value=state.schoolName;
+  document.getElementById('inp-title').value=state.competitionTitle;
+  document.getElementById('inp-questions').value=state.totalQuestions;
+  renderTeamList();
+}
+function renderTeamList(){
+  const c=document.getElementById('team-list');
+  c.innerHTML='';
+  document.getElementById('team-count').textContent=state.teams.length;
+  state.teams.forEach((t,i)=>{
+    const d=document.createElement('div');
+    d.className='flex items-center gap-2 bg-white/5 rounded-xl p-2.5 border border-white/10';
+    d.innerHTML=`<div class="w-3.5 h-3.5 rounded-full flex-shrink-0" style="background:${t.color}"></div>
+      <input type="text" value="${t.name}" data-idx="${i}" class="team-name-input flex-1 bg-transparent border-none text-white font-medium focus:outline-none focus:ring-1 focus:ring-brand-400 rounded px-1 text-sm" placeholder="Nama tim">
+      <button data-idx="${i}" class="btn-del-team touch-btn w-7 h-7 flex items-center justify-center rounded-lg bg-red-600/30 hover:bg-red-600/60 transition"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>`;
+    c.appendChild(d);
+  });
+  lucide.createIcons();
+}
+document.getElementById('btn-add-team').addEventListener('click',()=>{
+  const color=COLORS[state.teams.length%COLORS.length];
+  state.teams.push({name:`Tim ${state.teams.length+1}`,color,totalScore:0,
+    scoreByRound:{Wajib:0,Lemparan:0,Rebutan:0}});
+  saveState(); renderTeamList();
+});
+document.getElementById('team-list').addEventListener('click',e=>{
+  const btn=e.target.closest('.btn-del-team');
+  if(btn){state.teams.splice(parseInt(btn.dataset.idx),1);saveState();renderTeamList();}
+});
+document.getElementById('team-list').addEventListener('input',e=>{
+  if(e.target.classList.contains('team-name-input')){
+    state.teams[parseInt(e.target.dataset.idx)].name=e.target.value; saveState();
+  }
+});
+document.getElementById('btn-start').addEventListener('click',()=>{
+  state.schoolName=document.getElementById('inp-school').value.trim()||'Sekolah';
+  state.competitionTitle=document.getElementById('inp-title').value.trim()||'Kompetisi';
+  state.totalQuestions=parseInt(document.getElementById('inp-questions').value)||50;
+  const msg=document.getElementById('validation-msg');
+  if(state.teams.length<2){msg.textContent='⚠️ Minimal 2 tim diperlukan';msg.classList.remove('hidden');return;}
+  const names=state.teams.map(t=>t.name.trim());
+  if(names.some(n=>!n)){msg.textContent='⚠️ Semua nama tim harus diisi';msg.classList.remove('hidden');return;}
+  if(new Set(names).size!==names.length){msg.textContent='⚠️ Nama tim harus unik';msg.classList.remove('hidden');return;}
+  msg.classList.add('hidden');
+  state.teams.forEach(t=>{t.totalScore=0;t.scoreByRound={Wajib:0,Lemparan:0,Rebutan:0};});
+  state.currentQuestion=1; state.matchTimerSeconds=0; state.matchStartTimestamp=null;
+  state.questionStartTimestamp=null; state.scoreHistory=[]; state.paused=false;
+  state.matchRunning=true; state.currentRound='Wajib';
+  saveState(); showScreen('dashboard',2000);
+});
+
+// ── Dashboard ──────────────────────────────────────────
+function renderDashboard(){
+  document.getElementById('dash-title').textContent=state.competitionTitle;
+  document.getElementById('dash-school').textContent=state.schoolName;
+  document.getElementById('total-q').textContent=state.totalQuestions;
+  updateRoundUI();
+  updateDashboard();
+  updateMatchClock();
+  renderActionHistory();
+  startMatchTimer();
+  if(state.questionStartTimestamp) startQuestionTimer(true);
+  else startQuestionTimer();
+}
+
+function sortedByRound(){
+  return [...state.teams].sort((a,b)=>
+    (b.scoreByRound[state.currentRound]||0)-(a.scoreByRound[state.currentRound]||0));
+}
+
+function updateDashboard(){
+  document.getElementById('current-q').textContent=state.currentQuestion;
+  const sorted=sortedByRound();
+  updateLeaderboard(sorted);
+
+  const cards=document.getElementById('team-cards');
+  cards.innerHTML='';
+  state.teams.forEach((team,idx)=>{
+    const rank=sorted.findIndex(t=>t===team)+1;
+    const isLeader=rank===1;
+    const medal=rank===1?'🥇':rank===2?'🥈':rank===3?'🥉':'';
+    const roundScore=team.scoreByRound[state.currentRound]||0;
+
+    const card=document.createElement('div');
+    card.id=`card-${idx}`;
+    card.className=`team-card border-2 rounded-2xl transition-all p-4 ${
+      isLeader
+        ?'bg-gradient-to-br from-orange-500/20 to-amber-500/10 border-orange-400/50 leader-glow'
+        :'bg-white/5 border-white/10'
+    }`;
+
+    card.innerHTML=`
+      <!-- Header -->
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2 flex-1 min-w-0">
+          <div class="w-4 h-4 rounded-full flex-shrink-0" style="background:${team.color}"></div>
+          <div class="min-w-0">
+            <div class="font-bold text-sm truncate">${team.name}</div>
+            <div class="text-xs text-white/40">${isLeader?'👑 UNGGUL':'#'+rank}</div>
+          </div>
+        </div>
+        <span class="text-2xl">${medal}</span>
+      </div>
+
+      <!-- Primary: Round Score (BIG) -->
+      <div class="text-center mb-3">
+        <div class="text-xs text-white/40 uppercase tracking-wider mb-1 font-medium">
+          ${ROUND_ICONS[state.currentRound]} Skor ${state.currentRound}
+        </div>
+        <div class="text-7xl font-black leading-none tracking-tighter" style="color:${team.color}" id="score-${idx}">
+          ${String(roundScore).padStart(3,'0')}
+        </div>
+      </div>
+
+      <!-- Secondary: Total (small, subtle) -->
+      <div class="flex items-center justify-between bg-white/5 rounded-lg px-3 py-1.5 mb-3 border border-white/5">
+        <span class="text-xs text-white/30">Akumulasi</span>
+        <span class="text-sm font-black text-white/50" id="total-${idx}">${team.totalScore}</span>
+        <div class="flex gap-2 text-xs text-white/25">
+          <span>W:${team.scoreByRound['Wajib']}</span>
+          <span>L:${team.scoreByRound['Lemparan']}</span>
+          <span>R:${team.scoreByRound['Rebutan']}</span>
+        </div>
+      </div>
+
+      <!-- Score buttons -->
+      <div class="space-y-1.5">
+        <div class="flex gap-1.5 justify-center">
+          <button class="score-btn bg-green-600/80 hover:bg-green-500 text-white" onclick="addScore(${idx},5)">+5</button>
+          <button class="score-btn bg-green-600/80 hover:bg-green-500 text-white" onclick="addScore(${idx},10)">+10</button>
+          <button class="score-btn bg-green-600/80 hover:bg-green-500 text-white" onclick="addScore(${idx},20)">+20</button>
+          <button class="score-btn bg-green-600/80 hover:bg-green-500 text-white" onclick="addScore(${idx},50)">+50</button>
+        </div>
+        <div class="flex gap-1.5 justify-center">
+          <button class="score-btn bg-red-600/80 hover:bg-red-500 text-white" onclick="addScore(${idx},-5)">-5</button>
+          <button class="score-btn bg-red-600/80 hover:bg-red-500 text-white" onclick="addScore(${idx},-10)">-10</button>
+          <button class="score-btn bg-red-600/80 hover:bg-red-500 text-white" onclick="addScore(${idx},-20)">-20</button>
+        </div>
+      </div>
+    `;
+    cards.appendChild(card);
+  });
+}
+
+function updateLeaderboard(sorted){
+  const lb=document.getElementById('leaderboard');
+  lb.innerHTML='';
+  document.getElementById('lb-round-label').textContent=ROUND_LABELS[state.currentRound];
+  sorted.forEach((team,rank)=>{
+    const medal=rank===0?'🥇':rank===1?'🥈':rank===2?'🥉':'';
+    const roundScore=team.scoreByRound[state.currentRound]||0;
+    const row=document.createElement('div');
+    row.className=`rank-change rounded-lg p-2 border ${rank<3?'bg-white/10 border-white/20':'bg-white/5 border-white/10'}`;
+    row.innerHTML=`
+      <div class="flex items-center gap-2">
+        <div class="text-base w-6 text-center flex-shrink-0">${medal||'#'+(rank+1)}</div>
+        <div class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:${team.color}"></div>
+        <div class="flex-1 min-w-0">
+          <div class="font-bold text-xs truncate">${team.name}</div>
+          <div class="text-xs text-white/25">Total: ${team.totalScore}</div>
+        </div>
+        <div class="font-black text-base flex-shrink-0" style="color:${team.color}">${roundScore}</div>
+      </div>
+    `;
+    lb.appendChild(row);
+  });
+}
+
+function addScore(idx,val){
+  const team=state.teams[idx];
+  team.scoreByRound[state.currentRound]=(team.scoreByRound[state.currentRound]||0)+val;
+  if(team.scoreByRound[state.currentRound]<0) team.scoreByRound[state.currentRound]=0;
+  team.totalScore=Object.values(team.scoreByRound).reduce((a,b)=>a+b,0);
+
+  state.scoreHistory.unshift({team:team.name,round:state.currentRound,value:val,timestamp:new Date().toLocaleTimeString()});
+  if(state.scoreHistory.length>10) state.scoreHistory.pop();
+  saveState();
+
+  const card=document.getElementById(`card-${idx}`);
+  if(card){
+    card.classList.remove('score-up','score-down'); void card.offsetWidth;
+    card.classList.add(val>0?'score-up':'score-down');
+    setTimeout(()=>card.classList.remove('score-up','score-down'),600);
+  }
+  const scoreEl=document.getElementById(`score-${idx}`);
+  if(scoreEl){
+    scoreEl.classList.remove('score-pop'); void scoreEl.offsetWidth;
+    scoreEl.classList.add('score-pop');
+    scoreEl.textContent=String(team.scoreByRound[state.currentRound]).padStart(3,'0');
+  }
+  const totalEl=document.getElementById(`total-${idx}`);
+  if(totalEl) totalEl.textContent=team.totalScore;
+
+  renderActionHistory();
+  updateLeaderboard(sortedByRound());
+}
+
+function renderActionHistory(){
+  document.getElementById('action-history').innerHTML=
+    state.scoreHistory.slice(0,5).map(e=>
+      `<div>• <span class="text-white/60">${e.team}</span> <span class="text-white/30">[${e.round}]</span> <span class="${e.value>0?'text-green-400':'text-red-400'} font-bold">${e.value>0?'+':''}${e.value}</span></div>`
+    ).join('');
+}
+
+// ── Round UI ───────────────────────────────────────────
+function updateRoundUI(){
+  // Badge
+  const badge=document.getElementById('round-badge');
+  badge.className='rounded-lg px-3 py-1 border text-center '+(
+    state.currentRound==='Wajib'?'round-wajib':
+    state.currentRound==='Lemparan'?'round-lemparan':'round-rebutan');
+  document.getElementById('round-display').textContent=state.currentRound;
+  document.getElementById('lb-round-label').textContent=ROUND_LABELS[state.currentRound];
+
+  // Buttons highlight
+  document.querySelectorAll('.round-btn').forEach(b=>b.classList.remove(
+    'round-btn-active-wajib','round-btn-active-lemparan','round-btn-active-rebutan'));
+  const map={Wajib:'btn-round-wajib',Lemparan:'btn-round-lemparan',Rebutan:'btn-round-rebutan'};
+  const classMap={Wajib:'round-btn-active-wajib',Lemparan:'round-btn-active-lemparan',Rebutan:'round-btn-active-rebutan'};
+  document.getElementById(map[state.currentRound]).classList.add(classMap[state.currentRound]);
+}
+
+['wajib','lemparan','rebutan'].forEach(r=>{
+  document.getElementById('btn-round-'+r).addEventListener('click',()=>{
+    state.currentRound=r.charAt(0).toUpperCase()+r.slice(1);
+    saveState(); updateRoundUI(); updateDashboard();
+  });
+});
+
+// ── Timers ─────────────────────────────────────────────
+function startMatchTimer(){
+  if(state.matchTimerInterval) clearInterval(state.matchTimerInterval);
+  state.paused=false;
+  document.getElementById('btn-pause').innerHTML='<i data-lucide="pause" class="w-4 h-4"></i>';
+  if(!state.matchStartTimestamp) state.matchStartTimestamp=Date.now()-(state.matchTimerSeconds*1000);
+  saveState();
+  state.matchTimerInterval=setInterval(()=>{
+    if(!state.paused){state.matchTimerSeconds=Math.floor((Date.now()-state.matchStartTimestamp)/1000);updateMatchClock();}
+  },1000);
+  lucide.createIcons();
+}
+function updateMatchClock(){
+  const m=String(Math.floor(state.matchTimerSeconds/60)).padStart(2,'0');
+  const s=String(state.matchTimerSeconds%60).padStart(2,'0');
+  document.getElementById('match-clock').textContent=`${m}:${s}`;
+}
+function startQuestionTimer(resume=false){
+  if(state.questionTimerInterval) clearInterval(state.questionTimerInterval);
+  if(!resume){state.questionTimerSeconds=state.questionTimerDuration;state.questionStartTimestamp=Date.now();saveState();}
+  else if(state.questionStartTimestamp){
+    const el=Math.floor((Date.now()-state.questionStartTimestamp)/1000);
+    state.questionTimerSeconds=Math.max(0,state.questionTimerDuration-el);
+  }
+  const timerEl=document.getElementById('question-timer');
+  const dispEl=document.getElementById('question-timer-display');
+  state.questionTimerInterval=setInterval(()=>{
+    if(!state.paused&&state.questionStartTimestamp){
+      const el=Math.floor((Date.now()-state.questionStartTimestamp)/1000);
+      state.questionTimerSeconds=Math.max(0,state.questionTimerDuration-el);
+      dispEl.textContent=state.questionTimerSeconds;
+      if(state.questionTimerSeconds>5){
+        timerEl.className='rounded-lg px-4 py-1 text-center border-2 border-green-400/50 bg-green-500/10';
+        dispEl.className='font-black text-2xl font-mono text-green-300 leading-none';
+      } else if(state.questionTimerSeconds>2){
+        timerEl.className='rounded-lg px-4 py-1 text-center border-2 border-yellow-400/50 bg-yellow-500/10 timer-warning';
+        dispEl.className='font-black text-2xl font-mono text-yellow-300 leading-none';
+      } else if(state.questionTimerSeconds>0){
+        timerEl.className='rounded-lg px-4 py-1 text-center border-2 border-red-400/50 bg-red-500/10 timer-danger';
+        dispEl.className='font-black text-2xl font-mono text-red-300 leading-none';
+      } else {
+        showTimeUp(); clearInterval(state.questionTimerInterval);
+      }
+    }
+  },1000);
+}
+function showTimeUp(){
+  const lb=document.getElementById('leaderboard');
+  const n=document.createElement('div');
+  n.className='bg-red-600/90 border border-red-400/50 rounded-lg p-2 text-center mb-2 animate-fade';
+  n.innerHTML='<div class="font-black text-base text-white">⏱️ WAKTU HABIS</div>';
+  lb.insertBefore(n,lb.firstChild);
+  setTimeout(()=>{if(n.parentNode)n.remove();},1500);
+}
+
+document.getElementById('btn-reset-question-timer').addEventListener('click',()=>{
+  startQuestionTimer();
+  document.getElementById('question-timer-display').textContent=state.questionTimerDuration;
+  document.getElementById('question-timer').className='rounded-lg px-4 py-1 text-center border-2 border-green-400/50 bg-green-500/10';
+  document.getElementById('question-timer-display').className='font-black text-2xl font-mono text-green-300 leading-none';
+});
+
+// ── Controls ───────────────────────────────────────────
+document.getElementById('btn-prev-q').addEventListener('click',()=>{
+  if(state.currentQuestion>1){state.currentQuestion--;startQuestionTimer();saveState();updateDashboard();}
+});
+document.getElementById('btn-next-q').addEventListener('click',()=>{
+  if(state.currentQuestion<state.totalQuestions){state.currentQuestion++;startQuestionTimer();saveState();updateDashboard();}
+});
+document.getElementById('btn-pause').addEventListener('click',()=>{
+  state.paused=!state.paused;
+  if(state.paused){state.pausedAt=Date.now();}
+  else if(state.pausedAt){
+    const d=Date.now()-state.pausedAt;
+    if(state.matchStartTimestamp) state.matchStartTimestamp+=d;
+    if(state.questionStartTimestamp) state.questionStartTimestamp+=d;
+    state.pausedAt=null; saveState();
+  }
+  document.getElementById('btn-pause').innerHTML=state.paused
+    ?'<i data-lucide="play" class="w-4 h-4"></i>'
+    :'<i data-lucide="pause" class="w-4 h-4"></i>';
+  lucide.createIcons();
+});
+document.getElementById('btn-undo').addEventListener('click',()=>{
+  if(!state.scoreHistory.length) return;
+  const last=state.scoreHistory.shift();
+  const ti=state.teams.findIndex(t=>t.name===last.team);
+  if(ti>=0){
+    const t=state.teams[ti];
+    t.scoreByRound[last.round]-=last.value;
+    if(t.scoreByRound[last.round]<0) t.scoreByRound[last.round]=0;
+    t.totalScore=Object.values(t.scoreByRound).reduce((a,b)=>a+b,0);
+    saveState(); renderActionHistory(); updateDashboard();
+  }
+});
+
+// Confirm
+let confirmCb=null;
+function showConfirm(title,msg,cb){
+  document.getElementById('confirm-title').textContent=title;
+  document.getElementById('confirm-msg').textContent=msg;
+  document.getElementById('confirm-dialog').classList.remove('hidden');
+  confirmCb=cb;
+}
+document.getElementById('confirm-cancel').addEventListener('click',()=>document.getElementById('confirm-dialog').classList.add('hidden'));
+document.getElementById('confirm-ok').addEventListener('click',()=>{document.getElementById('confirm-dialog').classList.add('hidden');if(confirmCb)confirmCb();});
+
+document.getElementById('btn-reset-scores').addEventListener('click',()=>{
+  showConfirm('Reset Skor?','Semua skor akan direset ke 0.',()=>{
+    state.teams.forEach(t=>{t.totalScore=0;t.scoreByRound={Wajib:0,Lemparan:0,Rebutan:0};});
+    state.currentQuestion=1;state.matchTimerSeconds=0;state.matchStartTimestamp=null;
+    state.questionStartTimestamp=null;state.questionTimerSeconds=state.questionTimerDuration;
+    state.scoreHistory=[];state.currentRound='Wajib';
+    saveState();
+    if(state.matchTimerInterval)clearInterval(state.matchTimerInterval);
+    if(state.questionTimerInterval)clearInterval(state.questionTimerInterval);
+    showScreen('dashboard',1500);
+  });
+});
+document.getElementById('btn-back-setup').addEventListener('click',()=>{
+  showConfirm('Kembali ke Setup?','Skor akan direset.',()=>{
+    if(state.matchTimerInterval)clearInterval(state.matchTimerInterval);
+    if(state.questionTimerInterval)clearInterval(state.questionTimerInterval);
+    state.teams.forEach(t=>{t.totalScore=0;t.scoreByRound={Wajib:0,Lemparan:0,Rebutan:0};});
+    state.scoreHistory=[];state.matchRunning=false;state.matchStartTimestamp=null;state.questionStartTimestamp=null;
+    saveState();showScreen('setup');
+  });
+});
+document.getElementById('btn-end').addEventListener('click',()=>{
+  showConfirm('Akhiri Kompetisi?','Ini akan menampilkan hasil akhir.',()=>{
+    if(state.matchTimerInterval)clearInterval(state.matchTimerInterval);
+    if(state.questionTimerInterval)clearInterval(state.questionTimerInterval);
+    state.matchRunning=false;state.matchStartTimestamp=null;state.questionStartTimestamp=null;
+    saveState();showScreen('results');
+  });
+});
+
+// ── Results ────────────────────────────────────────────
+function renderResults(){
+  document.getElementById('results-title').textContent=`${state.competitionTitle} — ${state.schoolName}`;
+  const sorted=[...state.teams].sort((a,b)=>b.totalScore-a.totalScore);
+
+  const fp=document.getElementById('final-podium');
+  fp.innerHTML='';
+  if(sorted.length>=1){
+    const pd=[];
+    if(sorted[1]) pd.push({team:sorted[1],medal:'🥈',h:'50%'});
+    pd.push({team:sorted[0],medal:'🥇',h:'80%'});
+    if(sorted[2]) pd.push({team:sorted[2],medal:'🥉',h:'35%'});
+    pd.forEach(d=>{
+      const col=document.createElement('div');
+      col.className='flex flex-col items-center gap-1.5 w-36 animate-slide';
+      col.innerHTML=`<div class="text-3xl">${d.medal}</div>
+        <div class="font-black text-base text-center">${d.team.name}</div>
+        <div class="font-black text-2xl" style="color:${d.team.color}">${d.team.totalScore}</div>
+        <div class="w-full rounded-t-lg" style="background:${d.team.color};height:${d.h}"></div>`;
+      fp.appendChild(col);
+    });
+  }
+
+  const rankings=document.getElementById('final-rankings');
+  rankings.innerHTML='';
+  sorted.forEach((team,i)=>{
+    const medal=i===0?'🥇':i===1?'🥈':i===2?'🥉':'';
+    const h=document.createElement('div');
+    h.className='flex items-center px-5 py-3 bg-white/5 border-b border-white/10';
+    h.innerHTML=`<span class="w-8 text-center font-bold text-base text-white/50">${i+1}</span>
+      <span class="text-lg mr-2">${medal}</span>
+      <div class="w-3.5 h-3.5 rounded-full mr-2" style="background:${team.color}"></div>
+      <span class="flex-1 font-bold">${team.name}</span>
+      <span class="font-black text-xl" style="color:${team.color}">${team.totalScore}</span>`;
+    rankings.appendChild(h);
+    const d=document.createElement('div');
+    d.className='px-5 py-3 border-b border-white/5 text-xs text-white/50 grid grid-cols-2 gap-1.5';
+    d.innerHTML=`<div class="flex justify-between"><span>📚 Wajib</span><span class="font-bold text-white">${team.scoreByRound['Wajib']}</span></div>
+      <div class="flex justify-between"><span>🎯 Lemparan</span><span class="font-bold text-white">${team.scoreByRound['Lemparan']}</span></div>
+      <div class="flex justify-between"><span>⚔️ Rebutan</span><span class="font-bold text-white">${team.scoreByRound['Rebutan']}</span></div>
+      <div class="flex justify-between font-bold"><span>Total</span><span style="color:${team.color}">${team.totalScore}</span></div>`;
+    rankings.appendChild(d);
+  });
+  spawnConfetti();
+}
+function spawnConfetti(){
+  const c=document.getElementById('confetti-container');
+  c.innerHTML='';
+  const cols=['#f59e0b','#ef4444','#10b981','#8b5cf6','#ec4899','#06b6d4','#4c6ef5'];
+  for(let i=0;i<60;i++){
+    const p=document.createElement('div');
+    p.className='confetti-piece';
+    p.style.left=Math.random()*100+'%';p.style.top='-10px';
+    p.style.background=cols[Math.floor(Math.random()*cols.length)];
+    p.style.animationDelay=Math.random()*2+'s';
+    p.style.animationDuration=(2+Math.random()*2)+'s';
+    p.style.borderRadius=Math.random()>.5?'50%':'2px';
+    p.style.width=(6+Math.random()*8)+'px';p.style.height=(6+Math.random()*8)+'px';
+    c.appendChild(p);
+  }
+  setTimeout(()=>c.innerHTML='',5000);
+}
+
+document.getElementById('btn-new-comp').addEventListener('click',()=>{
+  state.teams=[];state.currentQuestion=1;state.matchTimerSeconds=0;
+  state.matchStartTimestamp=null;state.questionStartTimestamp=null;
+  state.scoreHistory=[];state.matchRunning=false;state.currentRound='Wajib';
+  saveState();showScreen('setup');
+});
+document.getElementById('btn-results-setup').addEventListener('click',()=>{
+  state.teams.forEach(t=>{t.totalScore=0;t.scoreByRound={Wajib:0,Lemparan:0,Rebutan:0};});
+  state.currentQuestion=1;state.scoreHistory=[];state.matchRunning=false;
+  state.matchStartTimestamp=null;state.questionStartTimestamp=null;
+  saveState();showScreen('setup');
+});
+
+// ── Init ───────────────────────────────────────────────
+loadState();
+if(state.matchRunning&&state.teams.length>=2) setTimeout(()=>showScreen('dashboard'),1500);
+else setTimeout(()=>showScreen('setup'),2000);
+lucide.createIcons();
+</script>
+</body>
+</html>
