@@ -360,7 +360,7 @@ function updateDashboard(){
   let gridCols='grid-cols-1';
   if(n===2) gridCols='grid-cols-2';
   else if(n===3) gridCols='grid-cols-3';
-  else if(n===4) gridCols='grid-cols-2';
+  else if(n===4) gridCols='grid-cols-4';
   else if(n<=6) gridCols='grid-cols-3';
   else gridCols='grid-cols-4';
   cards.className=`grid gap-3 auto-rows-max ${gridCols}`;
@@ -458,7 +458,6 @@ function updateLeaderboard(sorted){
 function addScore(idx,val){
   const team=state.teams[idx];
   team.scoreByRound[state.currentRound]=(team.scoreByRound[state.currentRound]||0)+val;
-  if(team.scoreByRound[state.currentRound]<0) team.scoreByRound[state.currentRound]=0;
   team.totalScore=Object.values(team.scoreByRound).reduce((a,b)=>a+b,0);
 
   state.scoreHistory.unshift({team:team.name,round:state.currentRound,value:val,timestamp:new Date().toLocaleTimeString()});
@@ -613,7 +612,6 @@ document.getElementById('btn-undo').addEventListener('click',()=>{
   if(ti>=0){
     const t=state.teams[ti];
     t.scoreByRound[last.round]-=last.value;
-    if(t.scoreByRound[last.round]<0) t.scoreByRound[last.round]=0;
     t.totalScore=Object.values(t.scoreByRound).reduce((a,b)=>a+b,0);
     saveState(); renderActionHistory(); updateDashboard();
   }
