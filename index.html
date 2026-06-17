@@ -154,7 +154,7 @@
 
     <!-- Left: Team Cards -->
     <div class="flex-1 overflow-auto p-3 lg:p-4">
-      <div id="team-cards" class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-3 auto-rows-max"></div>
+      <div id="team-cards" class="grid gap-3 auto-rows-max" id="team-cards"></div>
     </div>
 
     <!-- Right: Leaderboard (round-based) -->
@@ -354,6 +354,16 @@ function updateDashboard(){
 
   const cards=document.getElementById('team-cards');
   cards.innerHTML='';
+
+  // Responsive grid: 4 tim → 2x2, 2 tim → 1x2, 3 tim → tetap 3 kolom, dll
+  const n=state.teams.length;
+  let gridCols='grid-cols-1';
+  if(n===2) gridCols='grid-cols-2';
+  else if(n===3) gridCols='grid-cols-3';
+  else if(n===4) gridCols='grid-cols-2';
+  else if(n<=6) gridCols='grid-cols-3';
+  else gridCols='grid-cols-4';
+  cards.className=`grid gap-3 auto-rows-max ${gridCols}`;
   state.teams.forEach((team,idx)=>{
     const rank=sorted.findIndex(t=>t===team)+1;
     const isLeader=rank===1;
@@ -562,10 +572,17 @@ function showTimeUp(){
 }
 
 document.getElementById('btn-reset-question-timer').addEventListener('click',()=>{
-  startQuestionTimer();
-  document.getElementById('question-timer-display').textContent=state.questionTimerDuration;
-  document.getElementById('question-timer').className='rounded-lg px-4 py-1 text-center border-2 border-green-400/50 bg-green-500/10';
-  document.getElementById('question-timer-display').className='font-black text-2xl font-mono text-green-300 leading-none';
+  // Langsung reset timestamp dan mulai ulang — tidak perlu tunggu interval berikutnya
+  if(state.questionTimerInterval) clearInterval(state.questionTimerInterval);
+  state.questionTimerSeconds=state.questionTimerDuration;
+  state.questionStartTimestamp=Date.now();
+  saveState();
+  const dispEl=document.getElementById('question-timer-display');
+  const timerEl=document.getElementById('question-timer');
+  dispEl.textContent=state.questionTimerDuration;
+  timerEl.className='rounded-lg px-4 py-1 text-center border-2 border-green-400/50 bg-green-500/10';
+  dispEl.className='font-black text-2xl font-mono text-green-300 leading-none';
+  startQuestionTimer(true);
 });
 
 // ── Controls ───────────────────────────────────────────
