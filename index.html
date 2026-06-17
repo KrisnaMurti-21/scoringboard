@@ -177,6 +177,11 @@
       <button id="btn-prev-q" class="touch-btn bg-white/10 hover:bg-white/20 px-2.5 py-1.5 rounded-lg font-bold flex items-center gap-1 transition text-xs"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
       <button id="btn-next-q" class="touch-btn bg-white/10 hover:bg-white/20 px-2.5 py-1.5 rounded-lg font-bold flex items-center gap-1 transition text-xs"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
       <button id="btn-reset-question-timer" class="touch-btn bg-cyan-600/80 hover:bg-cyan-500 px-2.5 py-1.5 rounded-lg font-bold flex items-center gap-1 transition" title="Reset timer"><i data-lucide="rotate-cw" class="w-4 h-4"></i></button>
+      <div class="flex items-center gap-1 bg-white/10 rounded-lg px-2 py-1 border border-white/10">
+        <button id="btn-dur-minus" class="touch-btn w-5 h-5 flex items-center justify-center text-white/60 hover:text-white font-bold text-base leading-none">−</button>
+        <span class="text-xs font-bold text-white/70 w-8 text-center"><span id="dur-display">15</span>d</span>
+        <button id="btn-dur-plus"  class="touch-btn w-5 h-5 flex items-center justify-center text-white/60 hover:text-white font-bold text-base leading-none">+</button>
+      </div>
       <div class="w-px h-5 bg-white/20 mx-0.5"></div>
       <button id="btn-round-wajib"    class="touch-btn round-btn bg-blue-600/40 hover:bg-blue-500/60 px-3 py-1.5 rounded-lg font-bold text-xs transition border border-blue-500/30">📚 Wajib</button>
       <button id="btn-round-lemparan" class="touch-btn round-btn bg-purple-600/40 hover:bg-purple-500/60 px-3 py-1.5 rounded-lg font-bold text-xs transition border border-purple-500/30">🎯 Lemparan</button>
@@ -334,12 +339,18 @@ function renderDashboard(){
   document.getElementById('dash-school').textContent=state.schoolName;
   document.getElementById('total-q').textContent=state.totalQuestions;
   updateRoundUI();
+  document.getElementById('dur-display').textContent=state.questionTimerDuration;
   updateDashboard();
   updateMatchClock();
   renderActionHistory();
   startMatchTimer();
   if(state.questionStartTimestamp) startQuestionTimer(true);
   else startQuestionTimer();
+}
+
+function formatScore(n){
+  if(n<0) return '-'+String(Math.abs(n)).padStart(3,'0');
+  return String(n).padStart(3,'0');
 }
 
 function sortedByRound(){
@@ -397,7 +408,7 @@ function updateDashboard(){
           ${ROUND_ICONS[state.currentRound]} Skor ${state.currentRound}
         </div>
         <div class="text-7xl font-black leading-none tracking-tighter" style="color:${team.color}" id="score-${idx}">
-          ${String(roundScore).padStart(3,'0')}
+          ${formatScore(roundScore)}
         </div>
       </div>
 
@@ -474,7 +485,7 @@ function addScore(idx,val){
   if(scoreEl){
     scoreEl.classList.remove('score-pop'); void scoreEl.offsetWidth;
     scoreEl.classList.add('score-pop');
-    scoreEl.textContent=String(team.scoreByRound[state.currentRound]).padStart(3,'0');
+    scoreEl.textContent=formatScore(team.scoreByRound[state.currentRound]);
   }
   const totalEl=document.getElementById(`total-${idx}`);
   if(totalEl) totalEl.textContent=team.totalScore;
@@ -732,6 +743,17 @@ document.getElementById('btn-results-setup').addEventListener('click',()=>{
   state.currentQuestion=1;state.scoreHistory=[];state.matchRunning=false;
   state.matchStartTimestamp=null;state.questionStartTimestamp=null;
   saveState();showScreen('setup');
+});
+
+document.getElementById('btn-dur-minus').addEventListener('click',()=>{
+  if(state.questionTimerDuration>5) state.questionTimerDuration-=5;
+  document.getElementById('dur-display').textContent=state.questionTimerDuration;
+  saveState();
+});
+document.getElementById('btn-dur-plus').addEventListener('click',()=>{
+  state.questionTimerDuration+=5;
+  document.getElementById('dur-display').textContent=state.questionTimerDuration;
+  saveState();
 });
 
 // ── Init ───────────────────────────────────────────────
